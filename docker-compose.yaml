@@ -1,0 +1,43 @@
+version: '3.9'
+
+services:
+  ml_service_1:
+    build: ./ml_service_1
+    ports:
+      - "8005:8000"
+    networks:
+      - monitoring
+    environment:
+      - MODEL_PATH=/app/model.pkl
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yaml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - monitoring
+    depends_on:
+      - ml_service_1
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./dashboards:/etc/grafana/provisioning/dashboards
+      - ./datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - monitoring
+    depends_on:
+      - prometheus
+
+networks:
+  monitoring:
+
+volumes:
+  prometheus_data:
+  grafana_data:
